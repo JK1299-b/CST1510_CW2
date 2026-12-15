@@ -9,9 +9,11 @@ import streamlit as st
 import io
 import pyotp
 import qrcode
+import subprocess
+import sys
 
-
-from app_model.db import connect_database
+from app_model.db import DB_PATH, connect_database
+from app_model.records import count_records
 from app_model.schema import create_user_table
 from app_model.session import init_session, log_in, log_out
 from app_model.users import get_user, login_user, register_user
@@ -53,6 +55,19 @@ def check_password_strength(password):
 
 conn = connect_database()
 create_user_table(conn)
+
+try:
+    needs_data = count_records(conn) == 0
+except Exception:
+    needs_data = True
+
+if needs_data:
+    with st.spinner("Setting up earthquake database for the first time..."):
+        raw_csv = DB_PATH.parent / "raw.csv"
+        if not raw_csv.exists():
+            subprocess.run([sys.executable, "fetch_data.py"], check=True)
+        subprocess.run([sys.executable, "load_data.py"], check=True)
+    st.rerun()
 
 st.title("Earthquake Data")
 
