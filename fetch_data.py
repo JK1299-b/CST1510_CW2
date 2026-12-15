@@ -22,8 +22,9 @@ RENAME = {
     "properties_magType": "mag_type",
     "properties_sig": "significance",
     "properties_tsunami": "tsunami",
+    "geometry_coordinates": "coordinates",
     }                       # ugly column name -> short column name
-KEEP = ["time", "place", "mag", "mag_type", "depth_km", "significance", "tsunami"]                         # the columns you want, e.g. ["country", "continent", "cases"]
+KEEP = ["time", "place", "mag", "mag_type", "depth_km", "significance", "tsunami", "coordinates"]                         # the columns you want, e.g. ["country", "continent", "cases"]
 MUST_HAVE = ["mag"]                    # drop any row that is empty in these columns
 
 RAW_FILE = Path(__file__).parent / "DATA" / "raw.csv"
@@ -53,7 +54,7 @@ def tidy_data(df):
     df = df.rename(columns=RENAME)
 
     # Earthquakes only: the coordinates arrive as a list [longitude, latitude, depth]
-    df["depth_km"] = df["geometry_coordinates"].apply(lambda coords: coords[2])
+    df["depth_km"] = df["coordinates"].apply(lambda coords: coords[2])
     df["time"] = pd.to_datetime(df["time"], unit="ms").dt.strftime("%Y-%m-%d %H:%M:%S")
 
     df = df[KEEP]

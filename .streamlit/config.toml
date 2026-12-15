@@ -1,0 +1,20 @@
+[theme.dark]
+primaryColor = "#ff70a6"
+backgroundColor = "#1f121a"
+secondaryBackgroundColor = "#301c28"
+textColor = "#ffe8f2"
+borderColor = "#f3c6d7"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#ff4d94"
+backgroundColor = "#fff5f9"
+secondaryBackgroundColor = "#ffd6e7"
+textColor = "#331424"
+
+
+
+
+
+
+

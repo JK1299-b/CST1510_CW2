@@ -27,14 +27,13 @@ def is_valid_hash(password, hashed):
 
 # ---- SQL: create, read, update, delete -------------------------------------
 
-def add_user(conn, username, password_hash, role="user"):
-    """INSERT one user. Raises sqlite3.IntegrityError if the username is taken."""
-    cur = conn.cursor()
-    cur.execute(
-        "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
-        (username, password_hash, role),
+def add_user(conn, username, password_hash, totp_secret=None):
+    conn.execute(
+        "INSERT INTO users (username, password_hash, totp_secret) VALUES (?, ?, ?)",
+        (username, password_hash, totp_secret),
     )
     conn.commit()
+
 
 def get_user(conn, username):
     """SELECT one user: (id, username, password_hash, role), or None."""
@@ -66,7 +65,7 @@ def delete_user(conn, username):
 
 # ---- register and log in (Week 9, now using the database) --------------------
 
-def register_user(conn, username, password):
+def register_user(conn, username, password, totp_secret=None):
     """Add a new user. Returns (True or False, a message)."""
     username = username.strip()
     if username == "":
@@ -74,10 +73,11 @@ def register_user(conn, username, password):
     if len(password) < 8:
         return False, "Password must be at least 8 characters."
     try:
-        add_user(conn, username, generate_hash(password))
+        add_user(conn, username, generate_hash(password), totp_secret)
     except sqlite3.IntegrityError:          # the UNIQUE rule on username
         return False, "That username is already taken."
-    return True, "Registered. You can log in now."
+    return True, "Registered! Scan the QR code below to finish setup."
+
 
 
 def login_user(conn, username, password):
