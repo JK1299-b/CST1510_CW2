@@ -27,18 +27,18 @@ def is_valid_hash(password, hashed):
 
 # ---- SQL: create, read, update, delete -------------------------------------
 
-def add_user(conn, username, password_hash, totp_secret=None):
+def add_user(conn, username, password_hash, totp_secret=None, email=None):
     conn.execute(
-        "INSERT INTO users (username, password_hash, totp_secret) VALUES (?, ?, ?)",
-        (username, password_hash, totp_secret),
+        "INSERT INTO users (username, password_hash, totp_secret, email) VALUES (?, ?, ?, ?)",
+        (username, password_hash, totp_secret, email),
     )
     conn.commit()
 
 
 def get_user(conn, username):
-    """SELECT one user: (id, username, password_hash, role), or None."""
+    """SELECT one user: (id, username, password_hash, role, totp_secret), or None."""
     cur = conn.cursor()
-    cur.execute("SELECT * FROM users WHERE username = ?", (username,))
+    cur.execute("SELECT * FROM users WHERE username = ? COLLATE NOCASE", (username,))
     return cur.fetchone()
 
 
@@ -59,13 +59,14 @@ def update_role(conn, username, new_role):
 def delete_user(conn, username):
     """DELETE one user. (Without the WHERE it would delete everybody!)"""
     cur = conn.cursor()
-    cur.execute("DELETE FROM users WHERE username = ?", (username,))
+    cur.execute("DELETE FROM users WHERE username = ? COLLATE NOCASE", (username.strip(),))
     conn.commit()
+    return cur.rowcount > 0  # True if a row was deleted
 
 
 # ---- register and log in (Week 9, now using the database) --------------------
 
-def register_user(conn, username, password, totp_secret=None):
+def register_user(conn, username, password, totp_secret=None, email=None):
     """Add a new user. Returns (True or False, a message)."""
     username = username.strip()
     if username == "":
@@ -73,10 +74,10 @@ def register_user(conn, username, password, totp_secret=None):
     if len(password) < 8:
         return False, "Password must be at least 8 characters."
     try:
-        add_user(conn, username, generate_hash(password), totp_secret)
+        add_user(conn, username, generate_hash(password), totp_secret, email)
     except sqlite3.IntegrityError:          # the UNIQUE rule on username
         return False, "That username is already taken."
-    return True, "Registered! Scan the QR code below to finish setup."
+    return True, "Registered successfully! You can now log in."
 
 
 
@@ -100,3 +101,44 @@ def migrate_users_file(conn, path):
                 add_user(conn, name, password_hash)
                 added += 1
     return added
+
+def update_password(conn, username, new_password):
+    """Update a user's password hash. Returns (True/False, message)."""
+    if len(new_password) < 8:
+        return False, "Password must be at least 8 characters."
+    hashed = generate_hash(new_password)
+    cur = conn.cursor()
+    cur.execute(
+        "UPDATE users SET password_hash = ? WHERE username = ? COLLATE NOCASE",
+        (hashed, username.strip()),
+    )
+    conn.commit()
+    return cur.rowcount > 0, "Password updated successfully. You can now log in with your new password." if cur.rowcount > 0 else "User not found."
+
+def update_profile(conn, username, email, bio, preferred_region):
+    """Update a user's optional profile fields."""
+    cur = conn.cursor()
+    cur.execute(
+        """
+        UPDATE users
+        SET email = ?, bio = ?, preferred_region = ?
+        WHERE username = ? COLLATE NOCASE
+        """,
+        (email.strip() or None, bio.strip() or None, preferred_region.strip() or None, username.strip()),
+    )
+    conn.commit()
+    return cur.rowcount > 0
+
+def update_2fa(conn, username, totp_secret=None, email=None):
+    """Enable or switch a user's 2FA method."""
+    cur = conn.cursor()
+    cur.execute(
+        """
+        UPDATE users
+        SET totp_secret = ?, email = COALESCE(?, email)
+        WHERE username = ? COLLATE NOCASE
+        """,
+        (totp_secret, email, username.strip()),
+    )
+    conn.commit()
+    return cur.rowcount > 0
