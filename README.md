@@ -9,6 +9,8 @@
 
 [Demo Video](https://link-to-video) 
 
+🚀 **[Live Deployed App](https://cst1510cw2-earthquake-data-app-m01153752.streamlit.app/)**
+
 <img src="docs/screenshot-dashboard.png" alt="Dashboard screenshot" width="800">
 
 </div>
