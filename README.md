@@ -7,7 +7,7 @@
 [![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/built%20with-Streamlit-ff4b4b.svg)](https://streamlit.io/)
 
-[Demo Video](https://link-to-video) 
+[Demo Video]([https://link-to-video](https://drive.google.com/file/d/16v-VQAP5Vaq8kv0D8eFGjXzDh_iqm10I/view?usp=sharing)) 
 
 🚀 **[Live Deployed App](https://cst1510cw2-earthquake-data-app-m01153752.streamlit.app/)**
 
